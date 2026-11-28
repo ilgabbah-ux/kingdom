@@ -1318,7 +1318,7 @@ export default {
 "Trabocca!": "Overflow!",
 "Tronco!": "Log!",
 "Troppa schiuma!": "Too much foam!",
-"Trova le <b>{0} coppie</b> di piloti. Coppie di fila senza sbagliare fanno combo; ogni secondo che avanza vale un punto.": "Find the <b>{0} pairs</b> of riders. Pairs in a row without mistakes make combos; every second left is worth a point."
+"Trova le <b>{0} coppie</b> di piloti. Coppie di fila senza sbagliare fanno combo; ogni secondo che avanza vale un punto.": "Find the <b>{0} pairs</b> of riders. Pairs in a row without mistakes make combos; every second left is worth a point.",
 "Sfida EDT": "EDT Duel",
 "Allora, smanettone: tu e io, uno contro uno. Ogni tris che fai mi arriva una <b>multa</b> in testa… e io te le restituisco tutte!": "Right then, speed freak: you and me, one on one. Every match you make lands a <b>fine</b> on my head… and I'll send every one of them back!",
 "Cadono <b>due pezzi alla volta</b>. <b>Tocca</b> il campo per girarli, <b>trascina</b> per spostarli, <b>tira giù</b> per sganciarli.": "Pieces fall <b>two at a time</b>. <b>Tap</b> the board to turn them, <b>drag</b> to move them, <b>swipe down</b> to drop them.",
