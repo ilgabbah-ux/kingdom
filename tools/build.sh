@@ -11,7 +11,7 @@ V=$(date +%s)
 {
   echo "const CACHE = 'edtk-$V';"
   # all'installazione solo il guscio del gioco (pochi KB): le immagini le carica la pagina e restano in una cache che non si svuota a ogni aggiornamento
-  echo "const FILES = ['./', 'index.html', 'style.css?v=118', 'game.min.js?v=118', 'manifest.json', 'icon2-192.png'];"
+  echo "const FILES = ['./', 'index.html', 'style.css?v=119', 'game.min.js?v=119', 'manifest.json', 'icon2-192.png'];"
   echo "const ART = 'edtk-art';"
   # impronta di ogni file: a ogni aggiornamento si riscarica solo quello che è cambiato davvero
   printf "const HASH = {"
@@ -20,7 +20,7 @@ V=$(date +%s)
   # in sottofondo (solo quando la pagina dice che il gioco è pronto): immagini, poi storia, poi voci; le canzoni a rotazione si salvano solo quando suonano
   printf "const LATE = ["
   sep=""; for f in img/*.webp fonts/*.woff2 audio/*.mp3; do case "$f" in img/st*|audio/*) continue;; esac; printf "%s'%s'" "$sep" "$f"; sep=", "; done
-  for f in img/st*.webp audio/*.mp3; do case "$f" in audio/m_s_*) continue;; esac; printf ", '%s'" "$f"; done
+  for f in img/st*.webp audio/*.mp3; do case "$f" in audio/m_s_*|audio/e_*) continue;; esac; printf ", '%s'" "$f"; done
   echo "];"
 cat <<'JS'
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
