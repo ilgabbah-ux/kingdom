@@ -270,6 +270,7 @@ button { font-family: inherit; cursor: pointer; border: 0; }
 .tog i { width: 54px; height: 30px; border-radius: 999px; background: #c9bfae; border: 3px solid var(--ink); position: relative; transition: background .2s; }
 .tog i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); transition: transform .2s; }
 .tog.on i { background: #3fbf4f; }
+.radionote { margin: -2px 4px 2px; text-align: left; }
 .tog.on i::after { transform: translateX(24px); }
 .card p.small { font-size: 13px; color: #8a5a2e; margin: 8px 0 0; }
 .card .row + .row { margin-top: 10px; }
@@ -1569,3 +1570,8 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .fg3 canvas.fg3d{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fg3-mirror{position:absolute;box-sizing:content-box;border:5px solid #1d1d1f;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.25);pointer-events:none;z-index:3}
 .fg3 .fg-kmh{position:absolute;right:10px;bottom:40px;font:400 22px var(--fd);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;z-index:4;pointer-events:none}
+/* tasto Radio EDT: sotto l'ingranaggio sulla mappa, sotto la pausa nei livelli */
+.radiob { flex: none; font-size: 20px; line-height: 1; padding: 0; display: flex; align-items: center; justify-content: center; }
+.radiob.on { background: radial-gradient(circle at 50% 30%, #b8f5a8, #3fbf4f) !important; }
+#home .topbar .radiob { position: absolute; right: 12px; top: calc(108px + env(safe-area-inset-top)); z-index: 4; }
+.gbtns { flex: none; align-self: center; display: flex; flex-direction: column; gap: 7px; }
