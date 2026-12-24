@@ -215,6 +215,20 @@ export class Board {
 
   // bersaglio del drone: prima i goal ancora aperti
   droneTarget(goals, exclude = new Set()) {
+    // fusti da far scendere: contano le tessere sotto un fusto (fino al primo ostacolo che lo blocca), prima quelle del fusto più vicino al fondo
+    const under = new Map();
+    if (goals.some((g) => g.type === 'drop' && g.done < g.n))
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (!this.grid[r][c]?.drop) continue;
+        const col = [];
+        for (let y = r + 1; y < ROWS; y++) {
+          const t = this.grid[y][c];
+          if (this.hole[y][c] || t?.drop) continue;
+          col.push(key(y, c));
+          if (t && (t.rock || t.chain)) break;
+        }
+        for (const k of col) under.set(k, Math.max(under.get(k) || 0, 5.5 + 1 / col.length));
+      }
     const cands = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const k = key(r, c);
@@ -234,6 +248,7 @@ export class Board {
         if (gl.type === 'mud' && this.mud[r][c] > 0) w += 5;
         if (gl.type === 'tile' && t && t.color === gl.t && !t.power) w += 3;
       }
+      w += under.get(k) || 0;
       cands.push([k, w]);
     }
     const maxW = Math.max(...cands.map((x) => x[1]));
@@ -467,57 +482,6 @@ export class Board {
   }
 
   hasMoves() { return !!this.findMove(); }
-
-  // la mossa migliore da suggerire: preferisce power-up e mosse utili agli obiettivi
-  bestMove(goals = []) {
-    let best = null, bestSc = -1;
-    const open = goals.filter((g) => g.done < g.n);
-    const wantTile = new Set(open.filter((g) => g.type === 'tile').map((g) => g.t));
-    const wantMud = open.some((g) => g.type === 'mud' || g.type === 'gem'), wantBlock = open.some((g) => ['rock', 'crate', 'boss', 'velox', 'gomme'].includes(g.type));
-    const wantChain = open.some((g) => g.type === 'chain'), wantMulta = open.some((g) => g.type === 'multa');
-    const wantDrop = open.some((g) => g.type === 'drop');
-    const PW = { grappa: 9, bomb: 6, mH: 5, mV: 5, drone: 4 };
-    const near = (k, test) => { const [r, c] = unkey(k); return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dr, dc]) => inside(r + dr, c + dc) && test(r + dr, c + dc)); };
-    const score = (a, b) => {
-      const ta = this.get(...a), tb = this.get(...b);
-      if (!this.isSwappable(ta) || !this.isSwappable(tb)) return -1;
-      if (ta.power && tb.power) return 30 + PW[ta.power] + PW[tb.power];
-      if (ta.power === 'grappa' || tb.power === 'grappa') {   // la grappa toglie il colore con cui la scambi: meglio quello dell'obiettivo, mai un fusto
-        const o = ta.power ? tb : ta;
-        return o.color < 0 ? -1 : 12 + PW.grappa + (wantTile.has(o.color) ? 2 : 0);
-      }
-      if (ta.power || tb.power) return 12 + PW[(ta.power || tb.power)];
-      this.swap(a, b);
-      const groups = this.findMatches([a, b]);
-      this.swap(a, b);
-      if (!groups.length) return -1;
-      let sc = 0;
-      for (const g of groups) {
-        sc += g.cells.length;
-        // con un obiettivo di tessere, il consiglio deve togliere quelle (non creare potenziamenti a caso)
-        if (g.power) sc += PW[g.power] * (wantTile.size && !wantTile.has(g.color) ? 0.8 : 2);
-        if (wantTile.has(g.color)) sc += g.cells.length * 3;
-        for (const k of g.cells) {
-          const [r, c] = unkey(k);
-          if (wantMud && this.mud[r][c]) sc += 2;
-          if (wantMulta && this.ticket[r][c]) sc += 3;
-          if (wantChain && this.grid[r][c]?.chain) sc += 3;
-          if (wantBlock && near(k, (rr, cc) => this.grid[rr][cc]?.rock)) sc += 2.5;
-          if (wantDrop) for (let rr = r - 1; rr >= 0; rr--) if (this.grid[rr][c]?.drop) { sc += 3; break; }
-        }
-      }
-      return sc + Math.random() * 0.3;
-    };
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      for (const [dr, dc] of [[0, 1], [1, 0]]) {
-        const b = [r + dr, c + dc];
-        if (!inside(...b)) continue;
-        const sc = score([r, c], b);
-        if (sc > bestSc) { bestSc = sc; best = [[r, c], b]; }
-      }
-    }
-    return best;
-  }
 
   shuffle() {
     const cells = [];
