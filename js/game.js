@@ -1480,7 +1480,11 @@ function renderGoals(bumpIdx = -1) {
     const pp = Math.ceil(pct), mood = pp <= 0 ? L`😵 Forestale K.O.!` : pp > 75 ? L`😠 Forestale furiosa` : pp > 45 ? L`😤 Forestale arrabbiata` : pp > 15 ? L`😩 Forestale stanca` : L`😵 Forestale quasi K.O.`;
     $('#bossTxt').textContent = `${mood} · ${pp}%`;
     $('#bossbar').classList.toggle('lowhp', pp > 0 && pp <= 15);
-    $('#bossCount').textContent = G.boss.count;
+    // che cosa sta per tirare (l'ostacolo di questo mondo) e fra quante mosse
+    $('#bossRock').style.backgroundImage = ROCK_URI[1];
+    $('#bossCount').textContent = Math.max(0, G.boss.count);
+    $('#bossMv').textContent = G.boss.count === 1 ? L`MOSSA` : L`MOSSE`;
+    $('.bosscount').classList.toggle('soon', G.boss.count === 1);
   }
 }
 function goalInfo(gl) {
@@ -2527,23 +2531,27 @@ async function winLevel() {
   } else { skipBtn(); FX.banner(L`Livello superato!`, '', '#ffd34d'); FX.flash(.3); await sleep(1100); }
   // bonus mosse avanzate: moto che partono a caso
   const b = G.board;
-  const shots = Math.min(left, 12), perMove = !G.exhibit && n >= save.level ? 6 : 2;
+  // le mosse si contano tutte, una per una; le moto in griglia sono al massimo 12. Le monete mostrate sono quelle pagate davvero più sotto
+  const perMove = G.exhibit ? 0 : (n >= save.level ? 3 : 1) * (lv.superHard ? 3 : lv.hard ? 2 : 1);
+  const free = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const t = b.grid[r][c]; if (t && !t.rock && !t.power && !t.chain && !t.drop) free.push([r, c]); }
+  const shots = left;
   if (shots > 0) {
-    FX.banner(left >= 8 ? L`Giro Easy finale!` : L`Mosse avanzate!`, L`ogni mossa avanzata = una moto e +${perMove} monete`, '#7ee06a');
+    FX.banner(left >= 8 ? L`Giro Easy finale!` : L`Mosse avanzate!`, perMove ? L`ogni mossa avanzata = +${perMove} monete` : '', '#7ee06a');
     fastTip();
     const cells = new Set();
     skipBtn();
     for (let i = 0; i < shots && !G.skipEnd; i++) {
-      const r = Math.floor(Math.random() * ROWS), c = Math.floor(Math.random() * COLS);
-      const t = b.grid[r][c];
-      if (!t || t.rock || t.power || t.chain) continue;
-      t.power = Math.random() < 0.5 ? 'mH' : 'mV'; t.color = -1;
-      refreshArt(t);
-      cells.add(key(r, c));
-      G.moves--; renderMoves();
-      { const [cx, cy] = cellCenter(r, c), cp = document.createElement('div'); cp.className = 'coinpop'; cp.innerHTML = `+${perMove} ${IC_C}`;
-        cp.style.left = cx + 'px'; cp.style.top = cy + 'px'; app.appendChild(cp); setTimeout(() => cp.remove(), 900); beep(880 + i * 40, .05, 'triangle', .06); }
-      await sleep(i < 3 ? 120 : 75);
+      G.moves--; renderMoves(); beep(880 + Math.min(i, 24) * 40, .05, 'triangle', .06);
+      if (i < 12 && free.length) {
+        const [r, c] = free.splice(Math.floor(Math.random() * free.length), 1)[0], t = b.grid[r][c];
+        t.power = Math.random() < 0.5 ? 'mH' : 'mV'; t.color = -1;
+        refreshArt(t);
+        cells.add(key(r, c));
+        if (perMove) { const [cx, cy] = cellCenter(r, c), cp = document.createElement('div'); cp.className = 'coinpop'; cp.innerHTML = `+${perMove} ${IC_C}`;
+          cp.style.left = cx + 'px'; cp.style.top = cy + 'px'; app.appendChild(cp); setTimeout(() => cp.remove(), 900); }
+      }
+      await sleep(i < 3 ? 120 : i < 12 ? 75 : 40);
     }
     if (!G.skipEnd) await resolve({ pending: [{ cells }] });
   }
@@ -2955,6 +2963,7 @@ function showPreview(cell, t) {
   let i = 0;
   for (const k of cells) {
     const [r, c] = unkey(k);
+    if (G.board.hole[r][c]) continue;   // griglie sagomate: niente riquadri fuori dal bordo
     const d = document.createElement('div');
     d.className = 'prevcell' + (k === key(...cell) ? ' src' : '');
     d.style.transform = pos(r, c);
@@ -3099,13 +3108,13 @@ const HELP = {
   time: { img: 'u_nuvola', t: L`Livello a tempo`, d: L`Niente mosse contate: hai un <b>orologio</b>. Fai gli obiettivi prima che finisca il tempo. Più tempo avanza, più stelle prendi.` },
   ice: { img: 'o_ghiaccio', t: L`Ghiaccio`, d: L`Al Passo le tessere possono essere congelate: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
   multa: { img: 'o_multa', t: L`Multa`, d: L`Copre la casella. Si toglie con un tris accanto. Attento: se in un turno <b>non togli nessuna multa</b>, la Forestale ne aggiunge un'altra.` },
-  boss: { img: 'forestale', t: L`La Forestale (boss)`, d: L`Ogni tessera che rompi le toglie <b>pazienza</b> (la barra rossa). Ogni poche mosse (il numero col sasso) ti tira dei <b>sassi</b> sulla griglia. Svuota la barra per vincere.` },
+  boss: { img: 'forestale', t: L`La Forestale (boss)`, d: L`Ogni tessera che rompi le toglie <b>pazienza</b> (la barra rossa). Ogni poche mosse ti tira degli <b>ostacoli</b> sulla griglia: il riquadro a destra dice quali e <b>fra quante mosse</b> arrivano. Svuota la barra per vincere.` },
   // aiuti
   hammer: { img: 'u_martello', t: L`Martello di Renard`, d: L`Costa <b>100 monete</b>. Tocca il martello, poi tocca una casella: spacca quella tessera o ostacolo senza usare mosse.` },
   shield: { img: 'u_scudo', t: L`Scudo di Miti`, d: L`Solo coi boss. Costa <b>150 monete</b> e para il prossimo lancio di sassi della Forestale.` },
   hint: { img: 'u_stella', t: L`Aiuto`, d: L`Ti mostra una mossa buona (cerchio arancio e manina) e ti ricorda come togliere gli ostacoli. È gratis.` },
   pre: { img: 'p_tanica', t: L`Aiuti di partenza`, d: L`Prima del livello puoi mettere in griglia una Moto, una Tanica o una Grappa (con le monete o gratis se li hai vinti). Se vinci più livelli di fila li ricevi in <b>regalo</b>.` },
-  coins: { img: 'u_moneta', t: L`Monete`, d: L`Le guadagni vincendo (50 più 10 per ogni mossa avanzata; meno se rigiochi un livello) e col premio del giorno. Servono per gli aiuti: <b>Martello</b> 100, <b>Scudo</b> 150, aiuti di partenza (Moto 60, Tanica 90, Grappa 140) e <b>+5 mosse</b> quando perdi (200). Per costruire servono le stelle, non le monete.` },
+  coins: { img: 'u_moneta', t: L`Monete`, d: L`Le guadagni vincendo (15 più 3 per ogni mossa avanzata; meno se rigiochi un livello) e col premio del giorno. Servono per gli aiuti: <b>Martello</b> 100, <b>Scudo</b> 150, aiuti di partenza (Moto 60, Tanica 90, Grappa 140) e <b>+5 mosse</b> quando perdi (200). Per costruire servono le stelle, non le monete.` },
   // campo base
   build: { img: 'b_cantiere', t: L`Costruire`, d: L`Ogni edificio ha <b>3 pezzi</b> e ogni pezzo costa <b>da 2 a 4 stelle</b> (più vai avanti, più costa). Tocca <b>Costruisci</b> o il cantiere con la freccia. Finita una zona, se ne apre una nuova.` },
   zones: { img: 'map2_bg', t: L`Zone`, d: L`Prima <b>La Valle</b>, poi <b>Il Passo</b> sulla neve (dal livello 31) e <b>La Cava</b> (dal livello 61), ognuna con edifici, ostacoli e boss nuovi. Tocca il cartello in alto per vedere tutti i mondi, anche quelli ancora chiusi.` },
